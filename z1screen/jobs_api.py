@@ -1117,9 +1117,12 @@ class JobsMixin:
                 and len(cal["ax"]) == 3 and len(cal["ay"]) == 3
                 and all(isinstance(v, (int, float)) for v in cal["ax"] + cal["ay"])):
             raise ValueError("Not a touch calibration.")
+        full_width = cal.get("full_width") is True
         cal = {"ax": [float(v) for v in cal["ax"]], "ay": [float(v) for v in cal["ay"]],
                "flip": bool(cal.get("flip")), "screen": _screen_size(cal.get("screen")) or self.screen_size,
                "t": time.time()}
+        if full_width and sorted(cal["screen"] or ()) == [480, 800]:
+            cal["full_width"] = True
         p = os.path.join(self.state_dir, TOUCH_FILE)
         with open(p + ".tmp", "w", encoding="utf-8") as fh:
             json.dump(cal, fh)

@@ -15,8 +15,8 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
-from PIL import Image  # noqa: E402
-from z1screen import tft  # noqa: E402
+from PIL import Image, ImageChops  # noqa: E402
+from z1screen import tft, touch  # noqa: E402
 import tft_shots  # noqa: E402
 
 
@@ -302,8 +302,25 @@ for width, height in ((800, 480), (480, 800)):
     check(panel.dev.endswith("fb0") and panel.scale() == 2, "7-inch display found in either orientation")
     frame = panel.frame(Image.new("RGB", (640, 480), "white"))
     image = Image.frombytes("RGB", (width, height), frame, "raw", "BGRX")
-    expected = (80, 0, 720, 480) if width == 800 else (0, 80, 480, 720)
-    check(image.getbbox() == expected, "7-inch display centers the full panel with 80-pixel margins")
+    check(image.getbbox() == (0, 0, width, height), "7-inch interface reaches all four edges")
+
+# Locate the JOBS button from the pixels that change when it appears, then tap there
+# using a calibration saved under the old centered layout.
+fb = tft.Framebuffer("/dev/null", 800, 480, 32)
+panel = touch.Panel(None)
+panel.screen = (800, 480)
+panel.set_calibration(touch.calibrate([(80 + 2*x, 2*y) for x, y in touch.CAL_POINTS]))
+for flip in (False, True):
+    ready = {"mode": "idle"}
+    plain = tft.render(ready, fonts, now=t_fixed, flip=flip, scale=fb.scale())
+    buttons, panel.hits = tft.render_hits(dict(ready, touch_home="ready"), fonts, now=t_fixed,
+                                          flip=flip, scale=fb.scale())
+    without, with_jobs = (Image.frombytes("RGB", panel.screen, fb.frame(pic), "raw", "BGRX")
+                          for pic in (plain, buttons))
+    left, top, right, bottom = ImageChops.difference(without, with_jobs).getbbox()
+    for x in (left + 10, right - 10):
+        panel.touch("down", x, (top + bottom) // 2, t_fixed, flip)
+        check(panel.press["action"] == ("jobs",), "tap inside the visible JOBS button hits it")
 
 print("the text console kept off the small screen")
 

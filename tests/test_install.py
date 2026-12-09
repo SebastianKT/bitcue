@@ -421,12 +421,12 @@ check(hub.screen_info()["flip"] is True, "the screen service reports the picture
 # 320 x 240 or 640 x 480 pixels). Upside down, a dot drawn at x, y is on the glass at the opposite corner.
 raw_pitft = lambda gx, gy: (3900 - gy * 14.5, 250 + gx * 11.2)     # STMPE610: X and Y swapped, Y turned round
 raw_goodix = lambda gx, gy: (gx, gy)                                 # Goodix: the panel's pixels
-for name, raw, k, margin in (("PiTFT", raw_pitft, 1, 0), ("3.5inch DPI", raw_goodix, 2, 0),
-                             ("7-inch DSI", raw_goodix, 2, 80)):
+for name, raw, sx, sy in (("PiTFT", raw_pitft, 1, 1), ("3.5inch DPI", raw_goodix, 2, 2),
+                          ("7-inch DSI", raw_goodix, 2.5, 2)):
     def glass(x, y, down):
         if down:
             x, y = touch_mod.W - 1 - x, touch_mod.H - 1 - y
-        return x * k + margin, y * k
+        return x * sx, y * sy
 
     spots = [(20, 30), (160, 120), (300, 220)]
     cal_down = touch_mod.calibrate([raw(*glass(x, y, True)) for x, y in touch_mod.CAL_POINTS], flip=True)
@@ -435,6 +435,28 @@ for name, raw, k, margin in (("PiTFT", raw_pitft, 1, 0), ("3.5inch DPI", raw_goo
         got = [touch_mod.apply(cal, *raw(*glass(x, y, True)), True) for x, y in spots]
         check(all(abs(px - x) < 1.5 and abs(py - y) < 1.5 for (x, y), (px, py) in zip(spots, got)),
               "%s, touch %s: a touch on a button lands on it" % (name, why))
+
+# An old calibration received from disk and a newly saved full-width one.
+panel = touch_mod.Panel(None)
+for panel.screen in ((800, 480), (480, 800)):
+    for flipped in (True, False):
+        def raw_point(x, y, centered):
+            if flipped:
+                x, y = touch_mod.W - 1 - x, touch_mod.H - 1 - y
+            px = 80 + 2 * x if centered else 2.5 * x
+            return (2 * y, 799 - px) if panel.screen[0] == 480 else (px, 2 * y)
+
+        hub.touch_info("%dx%d" % panel.screen)
+        for centered in (True, False):
+            cal = touch_mod.calibrate([raw_point(x, y, centered) for x, y in touch_mod.CAL_POINTS], flip=flipped)
+            if not centered:
+                cal["full_width"] = True
+            info = hub.set_touch({"cal": dict(cal, screen=panel.screen)})
+            panel.set_calibration(info["cal"])
+            for x, y in ((1, 1), (160, 120), (318, 238)):
+                got = touch_mod.apply(panel.cal, *raw_point(x, y, False), flipped)
+                check(abs(got[0] - x) < 1 and abs(got[1] - y) < 1,
+                      "full-width touch at %s maps back to the drawn control" % ((x, y),))
 
 print("the installer's steps")
 src = open(INSTALL, encoding="utf-8").read()

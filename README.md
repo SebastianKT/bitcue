@@ -272,7 +272,7 @@ connect the DSI ribbon and display power as shown in the [Raspberry Pi display g
 From the unpacked 7-inch kit on the Pi, run `sudo bash install/install.sh --dsi7 --no-flip`.
 You can run this over an existing BitCue installation. Let the Pi reboot if prompted.
 When the machine is idle, tap the screen and follow the four calibration targets.
-The interface occupies the center 640 × 480 pixels. If boot text stays on screen, run
+The interface fills all 800 × 480 pixels. BitCue automatically adjusts saved touch calibrations from the centered layout. If boot text stays on screen, run
 `journalctl -b -u z1screen-tft --no-pager` and `cat /sys/class/graphics/fb*/virtual_size`
 to check whether BitCue found the 800 × 480 framebuffer. Touch Display 2 has a different resolution.
 

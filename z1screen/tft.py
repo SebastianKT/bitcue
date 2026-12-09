@@ -1585,7 +1585,7 @@ class Framebuffer:
         to fill it exactly. 1 for anything else."""
         big, small = max(self.width, self.height), min(self.width, self.height)
         if (big, small) == (800, 480):
-            return 2  # Center the 640 x 480 interface between two 80-pixel margins.
+            return 2  # Draw at panel height before scaling to the full width.
         for k in (4, 3, 2):
             if big == W * k and small == H * k:
                 return k
@@ -1607,7 +1607,9 @@ class Framebuffer:
         fw, fh = self.width, self.height
         if (fw < fh) != (img.width < img.height):
             img = img.transpose(Image.ROTATE_90)
-        if img.size != (fw, fh):
+        if sorted((fw, fh)) == [480, 800]:
+            img = img.resize((fw, fh), Image.LANCZOS)
+        elif img.size != (fw, fh):
             scale = min(fw / img.width, fh / img.height)
             sw, sh = max(1, int(img.width * scale)), max(1, int(img.height * scale))
             whole = abs(scale - round(scale)) < 1e-9 and scale >= 1

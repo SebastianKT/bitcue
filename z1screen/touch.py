@@ -290,6 +290,13 @@ class Panel:
     # ---------------- state from the service
     def set_calibration(self, cal) -> None:
         self.cal = cal if isinstance(cal, dict) else None
+        if self.cal and sorted(self.screen or ()) == [480, 800] and not cal.get("full_width"):
+            # Older 7-inch calibrations map into a centered 640-pixel viewport.
+            # Compress their logical X about the midpoint, including for flipped mounts.
+            a, b, c = cal["ax"]
+            ratio = 640 / 800
+            self.cal = dict(cal, ax=[a * ratio, b * ratio, c * ratio + (W - 1) / 2 * (1 - ratio)],
+                            full_width=True)
 
     def ready(self) -> bool:
         return self.cal is not None
@@ -458,6 +465,8 @@ class Panel:
                        "text": str(exc) + " Touch the middle of the dot again, 4 dots."}
             return True
         cal["screen"] = self.screen         # the screen it was made on
+        if sorted(self.screen or ()) == [480, 800]:
+            cal["full_width"] = True
         self.cal = cal
         self._run(lambda: self.api.post("/api/touch", {"cal": cal}),
                   lambda res: self.message("Touch screen set", "Touches now land where you press.", button="OK"))
