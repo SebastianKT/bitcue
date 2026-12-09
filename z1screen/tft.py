@@ -1533,8 +1533,7 @@ def _read(path: str) -> str:
 
 
 class Framebuffer:
-    """One /dev/fbN, found by its size: the PiTFT is 320 x 240, a 3.5 inch DPI screen 640 x 480
-    (a monitor's is bigger)."""
+    """One /dev/fbN, selected by device path or supported panel size."""
 
     def __init__(self, dev: str, width: int, height: int, bpp: int, stride: int = 0, name: str = "",
                  index: int | None = None) -> None:
@@ -1575,7 +1574,8 @@ class Framebuffer:
                 if fb.dev == device:
                     return fb
             return None
-        small = [fb for fb in fbs if 0 < max(fb.width, fb.height) <= 640 and fb.bpp in (16, 24, 32)]
+        small = [fb for fb in fbs if fb.bpp in (16, 24, 32) and
+                 (0 < max(fb.width, fb.height) <= 640 or sorted((fb.width, fb.height)) == [480, 800])]
         small.sort(key=lambda fb: (0 if sorted((fb.width, fb.height)) == [240, 320] else 1 if fb.scale() > 1 else 2,
                                    fb.index))
         return small[0] if small else None
@@ -1584,6 +1584,8 @@ class Framebuffer:
         """2 for a 640 x 480 screen (3, 4 for 960 x 720, 1280 x 960): the screens are drawn that much larger
         to fill it exactly. 1 for anything else."""
         big, small = max(self.width, self.height), min(self.width, self.height)
+        if (big, small) == (800, 480):
+            return 2  # Center the 640 x 480 interface between two 80-pixel margins.
         for k in (4, 3, 2):
             if big == W * k and small == H * k:
                 return k
@@ -1611,7 +1613,9 @@ class Framebuffer:
             whole = abs(scale - round(scale)) < 1e-9 and scale >= 1
             how = Image.NEAREST if whole else (Image.LANCZOS if hasattr(Image, "LANCZOS") else Image.BICUBIC)
             canvas = Image.new("RGB", (fw, fh), "#000000")
-            canvas.paste(img.resize((sw, sh), how), ((fw - sw) // 2, (fh - sh) // 2))
+            if img.size != (sw, sh):
+                img = img.resize((sw, sh), how)
+            canvas.paste(img, ((fw - sw) // 2, (fh - sh) // 2))
             img = canvas
         if self.bpp == 16:
             data = pack565(img)
@@ -1805,7 +1809,7 @@ def run(cfg: dict, url: str = "", device: str = "", interval: float = 0.5, stop_
                 fb = Framebuffer.find(device)
                 if fb is None:
                     if not said_missing:
-                        log.warning("no small screen found yet (looking for a 320 x 240 or 640 x 480 "
+                        log.warning("no small screen found yet (looking for a 320 x 240, 640 x 480 or 800 x 480 "
                                     "framebuffer%s); checking every 5 s", " " + device if device else "")
                         said_missing = True
                 else:

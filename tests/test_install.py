@@ -83,6 +83,17 @@ def pins(names=("waveshare-35dpi.dtbo", "waveshare-touch-35dpi.dtbo")):
     return " ".join("%s:%s" % (n, hashlib.sha256(body(n)).hexdigest()) for n in names)
 
 
+print("switching to the original Raspberry Pi Touch Display")
+setup(STOCK.replace("display_auto_detect=1", "display_auto_detect=0") + OLD_PITFT)
+code, out, changed = lines("dsi7")
+check(code == 0 and changed == "yes" and not on("pitft28-resistive") and
+      read().rstrip().endswith("display_auto_detect=1\n# z1screen end"),
+      "the old panel block is replaced and DSI auto-detection enabled")
+check(lines("dsi7")[2] == "no", "a second install leaves the DSI configuration alone")
+lines("none")
+check(read() == STOCK.replace("display_auto_detect=1", "display_auto_detect=0"),
+      "removal restores the original auto-detection setting")
+
 print("3.5inch DPI screen on a fresh Raspberry Pi OS")
 setup(STOCK)
 code, out, changed = lines("dpi35")
@@ -410,9 +421,12 @@ check(hub.screen_info()["flip"] is True, "the screen service reports the picture
 # 320 x 240 or 640 x 480 pixels). Upside down, a dot drawn at x, y is on the glass at the opposite corner.
 raw_pitft = lambda gx, gy: (3900 - gy * 14.5, 250 + gx * 11.2)     # STMPE610: X and Y swapped, Y turned round
 raw_goodix = lambda gx, gy: (gx, gy)                                 # Goodix: the panel's pixels
-for name, raw, k in (("PiTFT", raw_pitft, 1), ("3.5inch DPI", raw_goodix, 2)):
+for name, raw, k, margin in (("PiTFT", raw_pitft, 1, 0), ("3.5inch DPI", raw_goodix, 2, 0),
+                             ("7-inch DSI", raw_goodix, 2, 80)):
     def glass(x, y, down):
-        return ((touch_mod.W - 1 - x) * k, (touch_mod.H - 1 - y) * k) if down else (x * k, y * k)
+        if down:
+            x, y = touch_mod.W - 1 - x, touch_mod.H - 1 - y
+        return x * k + margin, y * k
 
     spots = [(20, 30), (160, 120), (300, 220)]
     cal_down = touch_mod.calibrate([raw(*glass(x, y, True)) for x, y in touch_mod.CAL_POINTS], flip=True)
@@ -437,7 +451,7 @@ if os.geteuid() != 0:
                        universal_newlines=True)
     check(p.returncode == 1 and "Unknown option" not in p.stdout and "sudo" in p.stdout,
           "--dpi35 is accepted (stops at the sudo check here)")
-    for flags in (["--flip"], ["--dpi35", "--flip"], ["--no-flip"]):
+    for flags in (["--dsi7"], ["--flip"], ["--dpi35", "--flip"], ["--no-flip"]):
         p = subprocess.run(["bash", INSTALL, "--no-reboot"] + flags, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                            universal_newlines=True)
         check(p.returncode == 1 and "Unknown option" not in p.stdout and "sudo" in p.stdout,

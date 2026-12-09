@@ -43,6 +43,11 @@ QUIET_NOTES=cmdline-added.txt
 #            a restart. Nothing is named for the 3.5inch DPI screen until it has been tried.
 z1_screen_info() {
   case "$1:$2" in
+    dsi7:title) echo 'Raspberry Pi 7-inch Touch Display (800 x 480)' ;;
+    dsi7:detect) echo 'vc4-kms-dsi-7inch' ;;
+    dsi7:kms) echo 'yes' ;;
+    dsi7:lines) echo 'display_auto_detect=1' ;;
+    dsi7:size) echo '800,480' ;;
     pitft:title) echo 'Adafruit PiTFT Plus 2.8" screen' ;;
     pitft:detect) echo 'pitft28-resistive' ;;
     pitft:lines) echo 'dtparam=spi=on dtoverlay=pitft28-resistive,rotate=90' ;;

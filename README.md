@@ -23,7 +23,7 @@ screen turns the color of the bit to load.
 - **Start jobs from the touch screen**, with a picture of each job's part and a
   check that the plate on the Z1 is the one the job expects.
 
-It runs on a Raspberry Pi with a 2.8" or 3.5" touch screen or an HDMI monitor. Makera
+It runs on a Raspberry Pi with a 2.8", 3.5", or original Raspberry Pi 7" touch screen or an HDMI monitor. Makera
 Studio connects to the Z1 through the Pi.
 
 <p>
@@ -239,13 +239,15 @@ show text until the install has finished.
 
 ### 3. Install BitCue
 
+**Using the original 7-inch display?** Use the files from this fork for the install commands below. On GitHub, choose **Code → Download ZIP**, then extract it on your computer or Pi.
+
 **On a Mac:** download `z1screen-<version>.zip` from the
 [latest release](https://github.com/journeyonlabs/bitcue/releases/latest), unzip it and double-click
 **Install on the Pi**. If macOS says it can't check the file, open System Settings > Privacy & Security and
 click Open Anyway, or run `bash install-to-pi.sh` in Terminal from that folder. It asks:
 
 1. Which screen is on the Pi: press Return for the Waveshare 3.5inch DPI screen (the universal housing),
-   or answer 2 for the PiTFT, 3 for an HDMI monitor.
+   or answer 2 for the PiTFT, 3 for an HDMI monitor, or 4 for the original Raspberry Pi 7-inch Touch Display.
 2. Whether the screen hangs in the BitCue housing with the cord out of the bottom: press Return for yes. That
    turns the picture and touches upside down to match ([more](hardware/README.md#mounted-upside-down)).
 3. The user name you set in Imager, and the host name (press Return for `z1screen`).
@@ -264,6 +266,15 @@ sudo bash z1screen/install/install.sh --dpi35 --flip
 
 That is for the Waveshare screen in the housing. For the PiTFT leave out `--dpi35`; for a screen that isn't
 upside down leave out `--flip`; for a monitor use `--hdmi` alone.
+
+For the **original Raspberry Pi 7-inch Touch Display (800 × 480)** on a standard Raspberry Pi,
+connect the DSI ribbon and display power as shown in the [Raspberry Pi display guide](https://www.raspberrypi.com/documentation/accessories/display.html).
+From the unpacked 7-inch kit on the Pi, run `sudo bash install/install.sh --dsi7 --no-flip`.
+You can run this over an existing BitCue installation. Let the Pi reboot if prompted.
+When the machine is idle, tap the screen and follow the four calibration targets.
+The interface occupies the center 640 × 480 pixels. If boot text stays on screen, run
+`journalctl -b -u z1screen-tft --no-pager` and `cat /sys/class/graphics/fb*/virtual_size`
+to check whether BitCue found the 800 × 480 framebuffer. Touch Display 2 has a different resolution.
 
 The installer downloads Waveshare's overlay files
 ([3.5DPI-dtbo.zip](https://files.waveshare.com/wiki/3.5inch%20DPI%20LCD/3.5DPI-dtbo.zip)) and checks them

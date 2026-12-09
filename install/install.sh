@@ -1,12 +1,13 @@
 #!/bin/bash
 # BitCue: installer for the Raspberry Pi. Run it on the Pi, from the unpacked kit:
-#   sudo bash install/install.sh [--dpi35 | --hdmi] [--flip | --no-flip] [--no-reboot] [--config FILE]
+#   sudo bash install/install.sh [--dpi35 | --dsi7 | --hdmi] [--flip | --no-flip] [--no-reboot] [--config FILE]
 #
 #   (no option)    the screen is the Adafruit PiTFT Plus 2.8" sitting on the Pi (320 x 240)
 #   --dpi35        the screen is the Waveshare 3.5inch DPI LCD sitting on the Pi (640 x 480, capacitive touch).
 #                  Its two overlay files come from Waveshare's 3.5DPI-dtbo.zip: put the zip in the kit's
 #                  top folder, or the installer downloads it. Either way they are checked against the
 #                  versions the installer was tested with (install/boot-screen.sh) before anything changes.
+#   --dsi7         the original Raspberry Pi 7-inch Touch Display (DSI, 800 x 480).
 #   --hdmi         the screen is a monitor on the Pi's HDMI port instead
 #   --flip         the small screen is mounted upside down (a housing with the power cord coming out of the
 #                  bottom): its picture and touches are turned 180 degrees. The same as the settings page's
@@ -29,13 +30,14 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --hdmi) MODE=hdmi ;;
     --tft) MODE=tft; SCREEN=pitft ;;
+    --dsi7) MODE=tft; SCREEN=dsi7 ;;
     --dpi35) MODE=tft; SCREEN=dpi35 ;;
     --flip) FLIP=yes ;;
     --no-flip) FLIP=no ;;
     --no-reboot) REBOOT=no ;;
     --config) shift; SETTINGS="${1:-}" ;;
     --config=*) SETTINGS="${1#--config=}" ;;
-    *) echo "Unknown option: $1  (the options are --dpi35, --hdmi, --flip, --no-flip, --no-reboot and --config FILE)"; exit 1 ;;
+    *) echo "Unknown option: $1  (the options are --dpi35, --dsi7, --hdmi, --flip, --no-flip, --no-reboot and --config FILE)"; exit 1 ;;
   esac
   shift
 done

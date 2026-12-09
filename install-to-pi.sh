@@ -6,6 +6,7 @@
 #   bash install-to-pi.sh                    asks which screen (what double-clicking does)
 #   bash install-to-pi.sh --tft              for the 2.8-inch PiTFT screen on the Pi
 #   bash install-to-pi.sh --dpi35            for the Waveshare 3.5inch DPI screen on the Pi
+#   bash install-to-pi.sh --dsi7             for the original Raspberry Pi 7-inch Touch Display
 #   bash install-to-pi.sh --hdmi             for a monitor on the Pi's HDMI port instead
 #   bash install-to-pi.sh --dpi35 --flip     a screen mounted upside down: the picture and touches turned 180 degrees
 #   bash install-to-pi.sh pi@z1screen.local  to skip the questions
@@ -26,23 +27,25 @@ done
 if [ -z "$TARGET" ]; then
   # Asked only without a screen option: double-clicking "Install on the Pi" passes none.
   case " $FLAGS " in
-    *" --dpi35 "*|*" --hdmi "*|*" --tft "*) ;;
+    *" --dpi35 "*|*" --dsi7 "*|*" --hdmi "*|*" --tft "*) ;;
     *)
       echo "Which screen is on the Pi?"
       echo "  1) Waveshare 3.5inch DPI LCD (the universal housing)"
       echo "  2) Adafruit PiTFT Plus 2.8\""
       echo "  3) A monitor on the Pi's HDMI port"
+      echo "  4) Raspberry Pi 7-inch Touch Display (800 x 480, DSI)"
       read -r -p "Screen [1]: " PICK
       case "${PICK:-1}" in
         1) FLAGS="$FLAGS --dpi35" ;;
         2) FLAGS="$FLAGS --tft" ;;
         3) FLAGS="$FLAGS --hdmi" ;;
-        *) echo "Please run it again and answer 1, 2 or 3."; exit 1 ;;
+        4) FLAGS="$FLAGS --dsi7" ;;
+        *) echo "Please run it again and answer 1, 2, 3 or 4."; exit 1 ;;
       esac
       ;;
   esac
   case " $FLAGS " in
-    *" --hdmi "*|*" --flip "*|*" --no-flip "*) ;;
+    *" --dsi7 "*|*" --hdmi "*|*" --flip "*|*" --no-flip "*) ;;
     *)
       read -r -p "Is the screen in the BitCue housing, hanging with the power cord out of the bottom? [Y/n]: " HUNG
       case "${HUNG:-y}" in

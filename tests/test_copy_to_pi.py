@@ -65,6 +65,9 @@ check(line.endswith("install.sh --hdmi") and "pi@z1screen.local" in line,
 code, out, line = helper("", "--dpi35", "pi@z1screen.local")
 check(code == 0 and "Which screen" not in out and line.endswith("install.sh --dpi35"),
       "a user@host and a screen option skip the questions (%s)" % line)
+code, out, line = helper("4\npi\nshop\n")
+check(code == 0 and line.endswith("install.sh --dsi7") and "pi@shop.local" in line,
+      "4: the original Touch Display, without the housing prompt")
 code, out, line = helper("7\n")
 check(code != 0 and not line and not open(calls).read(), "a wrong answer stops before connecting")
 shutil.rmtree(bin_dir)

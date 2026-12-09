@@ -296,6 +296,15 @@ for name, view in byname.items():
         bad.append("%s (%s)" % (name, exc))
 check(not bad, "every screen draws at 2x with the same touch targets (%d screens) %s" % (len(byname), bad))
 
+for width, height in ((800, 480), (480, 800)):
+    fake_fb(0, "vc4drmfb", width, height, 32, width * 4)
+    panel = tft.Framebuffer.find(sysfs=sysfs, devdir=devdir)
+    check(panel.dev.endswith("fb0") and panel.scale() == 2, "7-inch display found in either orientation")
+    frame = panel.frame(Image.new("RGB", (640, 480), "white"))
+    image = Image.frombytes("RGB", (width, height), frame, "raw", "BGRX")
+    expected = (80, 0, 720, 480) if width == 800 else (0, 80, 480, 720)
+    check(image.getbbox() == expected, "7-inch display centers the full panel with 80-pixel margins")
+
 print("the text console kept off the small screen")
 
 
